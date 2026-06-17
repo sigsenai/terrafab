@@ -1,0 +1,49 @@
+{% load i18n %}
+
+<div class="ms-header">
+    <nav class="ms-header__row">
+        
+    </nav>
+</div>
+
+<header class="site-header">
+    <div class="container">
+        <a href="{% url 'terrafab_index' %}" class="site-title"><h1>Terrafab <small>{% include "terrafab/country.html" %}</small></h1></a>
+        <nav role="navigation" class="site-nav">
+            <ul>
+                <li>
+                    <a href="/overview">{% trans "Overview" %}</a>
+                </li>
+                <li>
+                    <a href="{% url 'terrafab_pricing' %}">{% trans "Pricing" %}</a>
+                </li>
+                <li>
+                    <a href="{% url 'terrafab_index' %}">{% trans "Documentation" %}</a>
+                </li>
+                <li>
+                    <a href="{% url 'terrafab_playground' %}">{% trans "Playground" %}</a>
+                </li>
+                {% if user.is_authenticated %}
+                <li>
+                    <a href="{% url 'customer_dashboard' %}">{% trans "Dashboard" %}</a>
+                </li>
+                {% if user.is_staff %}
+                <li>
+                    <a href="{% url 'staff_dashboard' %}">{% trans "Admin" %}</a>
+                </li>
+                {% endif %}
+                <li>
+                    <a href="{% url 'account_logout' %}">{% trans "Log out" %}</a>
+                </li>
+                {% else %}
+                <li>
+                    <a href="{% url 'site_login' %}">{% trans "Log in" %}</a>
+                </li>
+                <li>
+                    <a href="{% url 'site_signup' %}">{% trans "Sign up" %}</a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+    </div>
+</header>

@@ -1,0 +1,18 @@
+<section class="api-key-reveal api-key-reveal--banner" id="issued-api-key">
+  <div class="api-key-reveal__content">
+    <h2 class="api-key-reveal__title">Save your API key</h2>
+    <p class="api-key-reveal__lead">
+      This is the only time the full key for <strong>{{ issued_api_key.name }}</strong> will be shown.
+      Copy it and store it somewhere safe.
+    </p>
+    <div class="api-key-reveal__field">
+      <code class="api-key-reveal__value" id="issued-api-key-value">{{ issued_api_key.raw_key }}</code>
+      <button class="btn btn--primary api-key-copy-btn" type="button" data-copy-target="issued-api-key-value">
+        Copy
+      </button>
+    </div>
+  </div>
+  <button class="api-key-reveal__dismiss btn btn--small" type="button" data-dismiss-target="issued-api-key">
+    I have saved this key
+  </button>
+</section>

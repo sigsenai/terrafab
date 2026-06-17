@@ -1,0 +1,8 @@
+{% load i18n %}
+<ol class="area_list">
+{% for area in areas %}
+    {% include "terrafab/areas_item.html" %}
+{% empty %}
+    <li>{% trans "No matching areas found." %}</li>
+{% endfor %}
+</ol>

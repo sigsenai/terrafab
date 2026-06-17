@@ -1,0 +1,19 @@
+{% extends "accounts/customer_base.html" %}
+
+{% block dashboard_back %}
+<p><a class="dashboard__back" href="{% url 'customer_dashboard' %}">&larr; Back to dashboard</a></p>
+{% endblock %}
+
+{% block dashboard_title %}{{ organization.name }}{% endblock %}
+{% block dashboard_lead %}
+<p class="dashboard__lead">Your role: <strong>{{ membership.get_role_display }}</strong></p>
+{% endblock %}
+
+{% block dashboard_content %}
+<div class="dashboard-org-layout">
+  {% include "accounts/_organization_nav.html" with active_section=active_section|default:"overview" %}
+  <div class="dashboard-org-main">
+    {% block organization_content %}{% endblock %}
+  </div>
+</div>
+{% endblock %}

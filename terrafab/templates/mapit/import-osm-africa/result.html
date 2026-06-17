@@ -1,0 +1,46 @@
+{% extends "admin/base_site.html" %}
+
+{% block title %}Import OSM Africa boundaries{% endblock %}
+
+{% block content %}
+<h1>Import OSM Africa boundaries</h1>
+
+<h2>
+  {% if error_message %}
+    Command failed.
+  {% elif trial_run %}
+    Trial run completed.
+  {% else %}
+    Import completed.
+  {% endif %}
+</h2>
+
+{% if error_message %}
+  <p>Error message: {{ error_message }}</p>
+{% endif %}
+
+<h2>Parameters</h2>
+<code style="display:block;white-space:pre-wrap">
+ {{ parameters }}
+</code>
+
+{% if staging_summary %}
+<h2>Staging summary</h2>
+<code style="display:block;white-space:pre-wrap">
+Rows: {{ staging_summary.total_rows }}
+Missing parents: {{ staging_summary.missing_parents }}
+Invalid geometries: {{ staging_summary.invalid_geometries }}
+</code>
+{% endif %}
+
+<h2>Logs</h2>
+{% if logs %}
+<code style="display:block;white-space:pre-wrap">
+ {{ logs }}
+</code>
+{% else %}
+ <p>No logs</p>
+{% endif %}
+
+<p><a href="/admin/import-osm-africa/">Back to import form</a></p>
+{% endblock %}

@@ -1,0 +1,58 @@
+{% load i18n %}
+<section id="api-by_postcode">
+    <h3>
+        {% blocktrans trimmed %}
+        <em>lookup by</em> postcode
+        {% endblocktrans %}
+    </h3>
+    <dl>
+        <dt>URL:</dt>
+        <dd> {{ api_base_path }}/postcode/<em>[{% trans "postcode" %}]</em> </dd>
+
+        <dt>{% trans "Returns" %}:</dt>
+        <dd>
+            {% blocktrans trimmed %}
+                <p>Information on a particular postcode, including its
+                centroid location in WGS84 latitude/longitude, and the areas that
+                is contained within.</p>
+            {% endblocktrans %}
+        </dd>
+
+        <dt>{% trans "Optional query parameters" %}:</dt>
+        <dd><ul><li>
+            {% blocktrans trimmed %}
+                <i>generation</i>, to return results from a previous generation.
+            {% endblocktrans %}
+            </li><li>
+            {% blocktrans trimmed %}
+                <i>min_generation</i>, to return results since that generation.
+            {% endblocktrans %}
+            </li><li>
+            {% blocktrans trimmed %}
+                <i>max_generation</i>, to return results up to that generation, not active after.
+            {% endblocktrans %}
+        </li></ul></dd>
+
+        {% include "terrafab/api/postcode-example.html" %}
+    </dl>
+</section>
+
+{% if partial_postcodes_available %}
+<section id="api-by_partial_postcode">
+    <h3>{% blocktrans trimmed %}<em>lookup by</em> partial postcode{% endblocktrans %}</h3>
+
+    <dl>
+        <dt>URL:</dt>
+        <dd> {{ api_base_path }}/postcode/partial/<em>[{% trans "partial postcode" %}]</em> </dd>
+
+        <dt>{% trans "Returns" %}:</dt>
+        <dd>
+            {% blocktrans trimmed %}
+                <p>Geographical details for the centroid of the partial postcode specified.</p>
+            {% endblocktrans %}
+        </dd>
+
+        {% include "terrafab/api/postcode-example-partial.html" %}
+    </dl>
+</section>
+{% endif %}

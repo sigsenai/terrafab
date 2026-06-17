@@ -1,0 +1,65 @@
+{% extends "terrafab/base.html" %}
+{% load i18n static %}
+
+{% block title %}{% blocktrans with postcode=postcode.postcode %}Results for “{{ postcode }}”{% endblocktrans %}{% endblock title %}
+
+{% block content %}
+
+<header class="area_info">
+    <h2>{{ postcode.postcode }}</h2>
+    <ul>
+      {% if postcode.coordsyst %}
+        <li>{% if postcode.coordsyst == "G" %}OSGB{% else %}IRE65{% endif %}
+        E/N: {{ postcode.easting }}, {{ postcode.northing }}
+      {% endif %}
+      {% if postcode.wgs84_lat or postcode.wgs84_lon %}
+        <li>{% trans "WGS84 lat/lon" %}: <a href="https://tools.wmflabs.org/geohack/geohack.php?params={{ postcode.wgs84_lat|floatformat:-6 }};{{ postcode.wgs84_lon|floatformat:-6 }}">{{ postcode.wgs84_lat|floatformat:-6 }}, {{ postcode.wgs84_lon|floatformat:-6 }}</a>
+      {% else %}
+        <li>{% blocktrans trimmed %}
+    No location information. Note this <em>is</em> a valid postcode (otherwise you would have got a 404), just one for which we don&rsquo;t know the location.
+        {% endblocktrans %}</li>
+      {% endif %}
+        {% url json_view postcode=postcode.postcode as json_url %}
+        <li>{% blocktrans %}Get <a href="{{ json_url }}">this data as JSON</a>{% endblocktrans %}</li>
+    </ul>
+
+    {% block area_info_extra %}{% endblock %}
+</header>
+
+{% if postcode.wgs84_lat or postcode.wgs84_lon %}
+{% include "terrafab/map/init.html" %}
+<script>
+    terrafab.postcodePoint = new L.LatLng(
+        {{ postcode.wgs84_lat|floatformat:-6 }},
+        {{ postcode.wgs84_lon|floatformat:-6 }}
+    );
+    L.Icon.Default.prototype.options.imagePath = '{% static "terrafab/leaflet/images/" %}';
+    var marker = new L.Marker(terrafab.postcodePoint);
+    marker.bindPopup('{{ postcode.postcode|escapejs }}');
+    terrafab.areas.addLayer(marker);
+    map.setView(terrafab.postcodePoint, 14);
+
+    terrafab.fit_map = function () {
+        if (terrafab.areas.getLayers().length > 1) {
+            map.fitBounds(terrafab.areas.getBounds().pad(0.1));
+        } else {
+            map.setView(terrafab.postcodePoint, 14);
+        }
+    };
+    terrafab.area_loaded = (function (areaLoaded) {
+        return function (data) {
+            areaLoaded.call(this, data);
+            if (terrafab.fit_map) {
+                terrafab.fit_map();
+            }
+        };
+    })(terrafab.area_loaded);
+</script>
+{% endif %}
+
+<section class="details">
+<h3>{% trans "Areas" %}</h3>
+{% include "terrafab/areas.html" %}
+</section>
+
+{% endblock %}

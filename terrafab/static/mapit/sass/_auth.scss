@@ -1,0 +1,253 @@
+.auth-page {
+    max-width: 28em;
+    margin: 0 auto;
+    padding: 2.5em 1em 3em;
+
+    .auth-card--wizard {
+        max-width: none;
+    }
+}
+
+.auth-card {
+    padding: 2em;
+    border: 1px solid $colour_borders;
+    border-radius: 0.4em;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+
+    &--wizard {
+        max-width: 36em;
+        margin: 0 auto;
+    }
+
+    h2 {
+        margin: 0 0 0.5em;
+    }
+
+    &__lead {
+        margin: 0 0 1.5em;
+        color: $colour_dark_grey;
+
+        &--footer {
+            margin: 1.5em 0 0;
+            margin-bottom: 0;
+            text-align: center;
+        }
+    }
+}
+
+.auth-form {
+    &__field {
+        margin: 0 0 1em;
+
+        label {
+            display: block;
+            margin-bottom: 0.35em;
+            font-weight: 600;
+        }
+
+        &--actions {
+            margin: -0.25em 0 0.5em;
+            text-align: right;
+        }
+
+        &--checkbox label {
+            display: flex;
+            gap: 0.5em;
+            align-items: flex-start;
+            font-weight: 400;
+        }
+
+        input[type="email"],
+        input[type="password"],
+        input[type="text"] {
+            display: block;
+            width: 100%;
+            height: 2.4em;
+            padding: 0.5em 0.8em;
+            font-size: 1em;
+            line-height: 1.4em;
+            background: #fff;
+            color: $colour_black;
+            border: 1px solid #bbb;
+            border-radius: 0.3em;
+            box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.1);
+        }
+
+        ul.errorlist {
+            margin: 0.35em 0 0;
+            padding: 0;
+            list-style: none;
+            color: $color_mysoc_red;
+            font-size: 0.9em;
+        }
+    }
+
+    &__help {
+        display: block;
+        margin-top: 0.35em;
+        color: $colour_dark_grey;
+        font-size: 0.9em;
+        line-height: 1.4;
+    }
+
+    &__actions {
+        margin: 1.25em 0 0;
+
+        &--split {
+            display: flex;
+            gap: 0.75em;
+            justify-content: space-between;
+        }
+    }
+
+    &__errors {
+        margin: 0 0 1em;
+        padding: 0.75em 1em;
+        border-radius: 0.3em;
+        background: lighten($color_mysoc_red, 36%);
+        color: darken($color_mysoc_red, 18%);
+
+        p {
+            margin: 0;
+        }
+    }
+
+    &--inline {
+        margin-top: 1em;
+    }
+
+    &__link {
+        font-size: 0.95em;
+    }
+}
+
+.auth-social {
+    margin-top: 1.5em;
+    padding-top: 1.5em;
+    border-top: 1px solid $colour_borders;
+
+    &__label {
+        margin: 0 0 0.75em;
+        text-align: center;
+        color: $colour_dark_grey;
+        font-size: 0.95em;
+    }
+
+    &__list {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    &__button {
+        display: block;
+        width: 100%;
+        margin-bottom: 0.5em;
+        text-align: center;
+    }
+}
+
+.signup-wizard__progress {
+    display: flex;
+    gap: 0.5em;
+    margin: 0 0 1.5em;
+    padding: 0;
+    list-style: none;
+}
+
+.signup-wizard__step {
+    flex: 1 1 0;
+    text-align: center;
+    color: $colour_dark_grey;
+    font-size: 0.85em;
+
+    &.is-current .signup-wizard__step-number {
+        background: $colour_brand;
+        color: #fff;
+        border-color: $colour_brand;
+    }
+
+    &.is-complete .signup-wizard__step-number {
+        background: lighten($color_mysoc_green, 38%);
+        border-color: $color_mysoc_green;
+        color: darken($color_mysoc_green, 18%);
+    }
+}
+
+.signup-wizard__step-number {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.8em;
+    height: 1.8em;
+    margin-bottom: 0.35em;
+    border: 1px solid $colour_borders;
+    border-radius: 999px;
+    font-weight: 700;
+}
+
+.signup-plan-list {
+    display: grid;
+    gap: 0.75em;
+    margin-bottom: 1em;
+}
+
+.signup-plan-option {
+    display: block;
+    cursor: pointer;
+
+    input {
+        position: absolute;
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    &__body {
+        display: block;
+        padding: 1em;
+        border: 1px solid $colour_borders;
+        border-radius: 0.4em;
+        background: #fff;
+    }
+
+    input:checked + &__body {
+        border-color: $colour_brand;
+        box-shadow: 0 0 0 1px $colour_brand;
+    }
+
+    &--popular &__body {
+        border-color: $color_mysoc_blue;
+    }
+
+    &__header {
+        display: flex;
+        justify-content: space-between;
+        gap: 1em;
+        margin-bottom: 0.35em;
+    }
+
+    &__price {
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    &__summary {
+        display: block;
+        color: $colour_dark_grey;
+        font-size: 0.95em;
+        line-height: 1.4;
+    }
+
+    &__badge {
+        display: inline-block;
+        margin-top: 0.5em;
+        padding: 0.15em 0.5em;
+        font-size: 0.75em;
+        font-weight: 700;
+        text-transform: uppercase;
+        color: darken($color_mysoc_blue, 18%);
+        background: lighten($color_mysoc_blue, 36%);
+        border-radius: 999px;
+    }
+}

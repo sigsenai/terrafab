@@ -1,0 +1,167 @@
+{% extends "terrafab/base.html" %}
+{% load i18n %}
+
+{% block fulltitle %}
+    {% trans "Terrafab : map postcodes and geographical points to administrative areas" %}
+{% endblock %}
+
+{% block content_outer %}
+
+    <header class="homepage-section homepage-intro">
+        <div class="container">
+            {% include "terrafab/intro.html" %}
+            {% block extra_intro %}{% endblock %}
+        </div>
+    </header>
+
+    <div class="homepage-section homepage-try homepage-section--contrasting">
+        <form method="post" action="{% url "terrafab_index" %}{% if postcodes_available %}postcode{% else %}point{% endif %}/" class="homepage-try__form">
+            <div class="container">
+                <label for="try-terrafab-pc">
+                    {% if postcodes_available %}{% trans "Try it out, enter a postcode" %}:
+                    {% else %}{% trans "Try it out, enter a lat,lon" %}:{% endif %}
+                </label>
+                <input type="text" name="pc" id="pc"{% if not postcodes_available %} placeholder="{% trans "latitude" %},{% trans "longitude" %}"{% endif %}>
+                <input class="btn" type="submit" value="{% trans "Look up" %}">
+            </div>
+        </form>
+    </div>
+
+    <article class="content content--with-sidebar content--api-docs">
+
+        <h2>{% trans "Terrafab API Documentation" %}</h2>
+
+        {% include "terrafab/api/intro.html" %}
+
+        <header>
+
+            <nav class="toc">
+
+                <p>{% trans "Lookups" %}</p>
+                <ol>
+                    {% if postcodes_available %}
+                    <li><a href="#api-by_postcode">{% trans "Postcode" %}</a></li>
+                    {% if partial_postcodes_available %}
+                    <li><a href="#api-by_partial_postcode">{% trans "Partial postcode" %}</a></li>
+                    {% endif %}
+                    {% endif %}
+                    <li><a href="#api-by_point">{% trans "Point" %}</a></li>
+                    {% if postcodes_available %}
+                    <li><a href="#api-nearest">{% trans "Nearest postcode" %}</a></li>
+                    {% endif %}
+                    <li><a href="#api-by_area_id">{% trans "Area" %}</a></li>
+                    <li><a href="#api-related_areas">{% trans "Related areas" %}</a></li>
+                    <li><a href="#api-multiple_areas">{% trans "Multiple areas" %}</a></li>
+                    <li><a href="#api-code">{% trans "Code" %}</a></li>
+                    <li><a href="#api-types">{% trans "Types" %}</a></li>
+                    <li><a href="#api-generations">{% trans "Generations" %}</a></li>
+                </ol>
+
+                <p>{% trans "Information" %}</p>
+                <ul>
+                    <li><a href="#api-authentication">{% trans "Authentication" %}</a></li>
+                    <li><a href="#api-billing">{% trans "Billing" %}</a></li>
+                    <li><a href="#general">{% trans "General information" %}</a></li>
+                    <li><a href="#about-terrafab">{% trans "About Terrafab" %}</a></li>
+                    <li><a href="#usage-licence">{% trans "Usage &amp; licence" %}</a></li>
+                    <li><a href="https://github.com/mysociety/terrafab">{% trans "Source code" %}</a></li>
+                    {% if country == 'IT' %}
+                    <li><a href="{% url 'terrafab_changelog' %}">{% trans "Changelog" %}</a></li>
+                    {% endif %}
+                </ul>
+
+                {% block extra_nav %}{% endblock %}
+
+            </nav>
+
+        </header>
+
+        {% if postcodes_available %}
+        {% include "terrafab/api/postcode.html" %}
+        {% endif %}
+        {% include "terrafab/api/point.html" %}
+        {% include "terrafab/api/area.html" %}
+        {% include "terrafab/api/areas.html" %}
+        {% include "terrafab/api/code.html" %}
+        {% include "terrafab/api/types.html" %}
+        {% include "terrafab/api/generations.html" %}
+        {% include "terrafab/api/quota.html" %}
+
+        <section id="general">
+            <h3>{% trans "General information" %}</h3>
+            <dl>
+                <dt>{% trans "Authentication" %}</dt>
+                <dd>
+                {% blocktrans trimmed %}
+                <p>Send your organization API key on every request:</p>
+                {% endblocktrans %}
+                <pre><code>Authorization: Bearer sk_live_…
+X-API-Key: sk_live_…
+?api_key=sk_live_…</code></pre>
+                {% blocktrans trimmed %}
+                <p>All API responses include your current usage and limit in the
+                <code>X-Quota-Current</code> and <code>X-Quota-Limit</code>
+                response headers.</p>
+                <p>Create keys from the <a href="/dashboard/">customer dashboard</a>.
+                Requests without a valid key receive <code>401</code>;
+                inactive keys, disallowed hosts, or missing subscriptions receive
+                <code>403</code>.</p>
+                {% endblocktrans %}
+                </dd>
+                <dt>{% trans "Format" %}</dt>
+                <dd>
+
+                {% blocktrans trimmed %}
+                <p>All calls return JSON, you can generally get an HTML representation
+                by sticking .html on the end.</p>
+                {% endblocktrans %}
+
+                {% blocktrans trimmed %}
+                <p>Whenever an area is returned from Terrafab, it is as a
+                dictionary with the following keys: id, name, country, type,
+                parent_area, generation_low, generation_high, codes.</p>
+                {% endblocktrans %}
+
+                {% blocktrans trimmed %}
+                <p>Whenever an error is returned from Terrafab, it is as a
+                dictionary with an <code>error</code> key (which contains a textual
+                description such as &ldquo;Postcode [&hellip;] is not valid.&rdquo;
+                or &ldquo;Usage limit reached.&rdquo;) and an optional
+                <code>code</code> key (which, if present, will be a copy of the
+                HTTP status code).</p>
+                {% endblocktrans %}
+                </dd>
+                <dt>{% trans "Historical areas" %}</dt>
+                <dd>
+                    {% blocktrans trimmed %}
+                By default, calls will return active areas; for some calls
+                you may specify a previous generation to look up instead.
+                {% endblocktrans %}
+                {% include "terrafab/index-general-extra.html" %}
+                </dd>
+            </dl>
+        </section>
+
+        <section id="about-terrafab">
+            <h3>{% trans "About Terrafab" %}</h3>
+
+            {% blocktrans trimmed %}
+            <p>Terrafab was written back in 2003 as a postcode lookup to power the
+            original <a href="http://www.mysociety.org/">mySociety</a> sites
+            such as <a href="http://www.writetothem.com/">WriteToThem</a>. Over
+            time it gained features such as point lookup (for
+            <a href="http://www.fixmystreet.com/">FixMyStreet</a>), and when
+            Ordnance Survey data became freely available in 2010, it was
+            rewritten and made public for the whole UK.
+            {% endblocktrans %}
+
+            {% include "terrafab/index-others.html" %}
+            </p>
+
+        </section>
+
+        {% include "terrafab/index-usage.html" %}
+
+    </article>
+
+{% endblock %}

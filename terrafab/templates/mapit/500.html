@@ -1,0 +1,10 @@
+{% extends "terrafab/base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "500 Internal Server Error" %}{% endblock %}
+
+{% block content %}
+
+<p>{% trans "Sorry, something's gone wrong." %} {{ error }}</p>
+
+{% endblock %}

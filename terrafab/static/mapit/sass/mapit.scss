@@ -1,0 +1,16 @@
+@import "variables";
+@import "mixins";
+@import "../../../../theme/sass/global";
+
+@import "docs-theme-overrides";
+
+@import "header";
+@import "footer";
+@import "content";
+@import "forms";
+@import "homepage";
+@import "area";
+@import "dashboard";
+@import "pricing";
+@import "auth";
+@import "playground";

@@ -1,0 +1,114 @@
+{% extends "accounts/customer_base.html" %}
+
+{% block title %}Platform admin{% endblock %}
+{% block dashboard_title %}Platform admin{% endblock %}
+{% block dashboard_lead %}
+<p class="dashboard__lead">Staff tools for managing Terrafab and customer accounts.</p>
+{% endblock %}
+
+{% block dashboard_content %}
+{% if can_access_platform_admin %}
+{% include "accounts/_platform_admin_nav.html" with active_section='overview' %}
+{% endif %}
+
+<section class="dashboard-section">
+  <h2>Overview</h2>
+  <dl class="dashboard-org-card__stats platform-stats">
+    <div class="dashboard-org-card__stat">
+      <dt>Organizations</dt>
+      <dd>{{ organization_count }}</dd>
+    </div>
+    <div class="dashboard-org-card__stat">
+      <dt>Users</dt>
+      <dd>{{ user_count }}</dd>
+    </div>
+    <div class="dashboard-org-card__stat">
+      <dt>Active API keys</dt>
+      <dd>{{ active_api_key_count }}</dd>
+    </div>
+  </dl>
+</section>
+
+<section class="dashboard-section">
+  <h2>Tools</h2>
+  <ul class="dashboard-grid">
+    <li>
+      <article class="dashboard-org-card">
+        <h3 class="dashboard-org-card__title">Django database admin</h3>
+        <p class="dashboard-org-card__meta">
+          Browse and edit database records — users, organizations, API keys, geo extensions, and more.
+        </p>
+        <div class="dashboard-org-card__actions">
+          <a class="btn btn--primary" href="{% url 'admin:index' %}">Open Django admin</a>
+        </div>
+      </article>
+    </li>
+    <li>
+      <article class="dashboard-org-card">
+        <h3 class="dashboard-org-card__title">Customer dashboard</h3>
+        <p class="dashboard-org-card__meta">
+          View the customer-facing dashboard as a signed-in user.
+        </p>
+        <div class="dashboard-org-card__actions">
+          <a class="btn" href="{% url 'customer_dashboard' %}">Open customer dashboard</a>
+        </div>
+      </article>
+    </li>
+    <li>
+      <article class="dashboard-org-card">
+        <h3 class="dashboard-org-card__title">API documentation</h3>
+        <p class="dashboard-org-card__meta">
+          Terrafab API reference and interactive examples.
+        </p>
+        <div class="dashboard-org-card__actions">
+          <a class="btn" href="{% url 'terrafab_index' %}">View API docs</a>
+        </div>
+      </article>
+    </li>
+    {% if can_access_platform_admin %}
+    <li>
+      <article class="dashboard-org-card">
+        <h3 class="dashboard-org-card__title">External services</h3>
+        <p class="dashboard-org-card__meta">
+          Configure Pelias search and Martin tile server connections.
+        </p>
+        <div class="dashboard-org-card__actions">
+          <a class="btn btn--primary" href="{% url 'platform_connections' %}">Manage connections</a>
+        </div>
+      </article>
+    </li>
+    {% endif %}
+  </ul>
+</section>
+
+{% if recent_audit_logs %}
+<section class="dashboard-section">
+  <h2>Recent audit activity</h2>
+  <div class="dashboard-table-wrap">
+    <table class="dashboard-table">
+      <thead>
+        <tr>
+          <th>When</th>
+          <th>Action</th>
+          <th>Actor</th>
+          <th>Organization</th>
+          <th>Target</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for event in recent_audit_logs %}
+        <tr>
+          <td>{{ event.occurred_at }}</td>
+          <td>{{ event.get_action_display }}</td>
+          <td>{% if event.actor %}{{ event.actor.email }}{% else %}—{% endif %}</td>
+          <td>{% if event.organization %}{{ event.organization.name }}{% else %}—{% endif %}</td>
+          <td>{{ event.target_repr|default:event.target_model }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+{% endblock %}

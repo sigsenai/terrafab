@@ -1,0 +1,16 @@
+{% extends "terrafab/base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Usage and licensing" %}{% endblock title %}
+
+{% block content %}
+
+<h2>{% trans "Usage and licensing" %}</h2>
+
+{% blocktrans trimmed %}
+<p>If you use this service, we ask that you attribute Terrafab at the point of use
+on sites or apps. Attribution should use the text &ldquo;Powered by
+Terrafab&rdquo;, with a link back to this page.</p>
+{% endblocktrans %}
+
+{% endblock %}

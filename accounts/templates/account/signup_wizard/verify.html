@@ -1,0 +1,46 @@
+{% extends "terrafab/base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Verify your email" %}{% endblock %}
+
+{% block article-class %}auth-page{% endblock %}
+
+{% block content %}
+<div class="auth-card">
+  <h2>{% trans "Verify your email" %}</h2>
+  <p class="auth-card__lead">
+    {% blocktrans trimmed with email=verification.email %}
+    Enter the 6-digit code we sent to <strong>{{ email }}</strong>.
+    {% endblocktrans %}
+  </p>
+
+  {% include "accounts/_messages.html" %}
+
+  <form class="auth-form" method="post" action="">
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+    <div class="auth-form__errors">
+      {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+    </div>
+    {% endif %}
+    {% for field in form %}
+    <p class="auth-form__field">
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field.errors }}
+      {{ field }}
+    </p>
+    {% endfor %}
+    <p class="auth-form__actions">
+      <button class="btn btn--primary" type="submit">{% trans "Verify and continue" %}</button>
+    </p>
+  </form>
+
+  <form class="auth-form auth-form--inline" method="post" action="{% url 'signup_wizard_resend' %}">
+    {% csrf_token %}
+    <p class="auth-card__lead">
+      {% trans "Didn't receive a code?" %}
+      <button class="btn btn--small" type="submit">{% trans "Resend code" %}</button>
+    </p>
+  </form>
+</div>
+{% endblock %}

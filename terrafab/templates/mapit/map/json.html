@@ -1,0 +1,12 @@
+{% load i18n %}
+<script>
+    reqwest({
+        url: '{{ geojson_base }}{{ geojson_url }}.geojson?simplify_tolerance=0.0001',
+        type: 'json',
+        terrafab: {
+            id: "{{ geojson_url }}",
+            text: "{{ geojson_text }}"
+        },
+        success: terrafab.area_loaded
+    });
+</script>

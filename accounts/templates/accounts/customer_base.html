@@ -1,0 +1,20 @@
+{% extends "mapit/base.html" %}
+
+{% block article-class %}dashboard{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+  {% block dashboard_back %}{% endblock %}
+
+  {% block dashboard_header %}
+  <header class="dashboard__header">
+    <h1>{% block dashboard_title %}{% endblock %}</h1>
+    {% block dashboard_lead %}{% endblock %}
+  </header>
+  {% endblock %}
+
+  {% include "accounts/_messages.html" %}
+
+  {% block dashboard_content %}{% endblock %}
+</div>
+{% endblock %}

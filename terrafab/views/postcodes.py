@@ -1,0 +1,256 @@
+from operator import attrgetter
+import re
+import itertools
+from django.db.utils import DatabaseError
+
+from django.utils.translation import gettext as _
+from django.shortcuts import redirect, render
+from django.contrib.gis.geos import Point
+from django.contrib.gis.geos.geometry import GEOSGeometry
+from django.contrib.gis.db.models import Collect
+from django.views.decorators.csrf import csrf_exempt
+from django.db.models import FloatField
+from django.db.models.expressions import Func
+from django.contrib.gis.db.models.functions import Distance
+from django.contrib.gis.db.backends.postgis.adapter import PostGISAdapter
+
+from terrafab.models import Postcode, Area, Generation
+from terrafab.utils import (
+    canonical_postcode,
+    is_valid_postcode,
+    is_valid_partial_postcode,
+    country_postcode_validation_enabled,
+)
+from terrafab.shortcuts import output_json, get_object_or_404, set_timeout
+from terrafab.middleware import ViewException
+from terrafab.ratelimitcache import ratelimit
+from terrafab.views.areas import add_codes
+from terrafab import countries
+
+# Stupid fixed IDs from old Terrafab
+WMP_AREA_ID = 900000
+EUP_AREA_ID = 900001
+LAE_AREA_ID = 900002
+SPA_AREA_ID = 900003
+WAS_AREA_ID = 900004
+NIA_AREA_ID = 900005
+LAS_AREA_ID = 900006
+HOL_AREA_ID = 900007
+HOC_AREA_ID = 900008
+enclosing_areas = {
+    'LAC': [LAE_AREA_ID, LAS_AREA_ID],
+    'SPC': [SPA_AREA_ID],
+    'WAC': [WAS_AREA_ID],
+    'NIE': [NIA_AREA_ID],
+    'WMC': [WMP_AREA_ID],
+    'EUR': [EUP_AREA_ID],
+}
+
+
+class GeometryCentroidDistance(Func):
+    function = ''
+    arg_joiner = ' <-> '
+
+    def __init__(self, expression, geom, **extra):
+        if not isinstance(geom, GEOSGeometry):
+            raise TypeError("Please provide a geometry object.")
+        if not hasattr(geom, 'srid') or not geom.srid:
+            raise ValueError("Please provide a geometry attribute with a defined SRID.")
+        super(GeometryCentroidDistance, self).__init__(
+            expression, PostGISAdapter(geom), output_field=FloatField(), **extra)
+
+
+def _postcode_html_context(request, postcode_obj, areas, json_view, *, show_map=True):
+    return {
+        'postcode': postcode_obj.as_dict(),
+        'areas': list(areas),
+        'show_map': show_map,
+        'json_view': json_view,
+    }
+
+
+@ratelimit
+def postcode(request, postcode, format=None):
+    postcode = canonical_postcode(postcode)
+    if format is None:
+        format = 'json'
+    if format == 'map.html':
+        format = 'html'
+    if not is_valid_postcode(postcode):
+        raise ViewException(format, "Postcode '%s' is not valid." % postcode, 400)
+    postcode = get_object_or_404(Postcode, format=format, postcode=postcode)
+
+    query = Generation.objects.query_args(request, format)
+
+    if not hasattr(countries, 'is_special_postcode') or not countries.is_special_postcode(postcode.postcode):
+        areas = list(add_codes(Area.objects.by_postcode(postcode, query)))
+    else:
+        areas = []
+
+    # Shortcuts
+    shortcuts = {}
+    for area in areas:
+        if area.type.code in ('COP', 'LBW', 'LGE', 'MTW', 'UTE', 'UTW'):
+            shortcuts['ward'] = area.id
+            shortcuts['council'] = area.parent_area_id
+        elif area.type.code == 'CED':
+            shortcuts.setdefault('ward', {})['county'] = area.id
+            shortcuts.setdefault('council', {})['county'] = area.parent_area_id
+        elif area.type.code == 'DIW':
+            shortcuts.setdefault('ward', {})['district'] = area.id
+            shortcuts.setdefault('council', {})['district'] = area.parent_area_id
+        elif area.type.code in ('WMC',):
+            # XXX Also maybe 'EUR', 'NIE', 'SPC', 'SPE', 'WAC', 'WAE', 'OLF', 'OLG', 'OMF', 'OMG'):
+            shortcuts[area.type.code] = area.id
+
+    # Add manual enclosing areas.
+    extra = []
+    for area in areas:
+        if area.type.code in enclosing_areas.keys():
+            extra.extend(enclosing_areas[area.type.code])
+    areas = itertools.chain(areas, Area.objects.filter(id__in=extra))
+
+    if format == 'html':
+        return render(
+            request,
+            'terrafab/postcode.html',
+            _postcode_html_context(
+                request,
+                postcode,
+                areas,
+                'terrafab-postcode',
+            ),
+        )
+
+    out = postcode.as_dict()
+    out['areas'] = dict((area.id, area.as_dict()) for area in areas)
+    if shortcuts:
+        out['shortcuts'] = shortcuts
+    return output_json(out)
+
+
+@ratelimit
+def partial_postcode(request, postcode, format=''):
+    if format == 'map.html':
+        format = 'html'
+    postcode = canonical_postcode(postcode)
+    if country_postcode_validation_enabled() and is_valid_postcode(postcode):
+        postcode = re.sub(r'\d[A-Z]{2}$', '', postcode)
+    if not is_valid_partial_postcode(postcode):
+        raise ViewException(format, "Partial postcode '%s' is not valid." % postcode, 400)
+
+    matches = Postcode.objects.filter(postcode__startswith=postcode)
+    if country_postcode_validation_enabled():
+        matches = matches.extra(where=['length(postcode) = %d' % (len(postcode) + 3)])
+    location = matches.aggregate(Collect('location'))['location__collect']
+    if not location:
+        raise ViewException(format, 'Postcode not found', 404)
+
+    postcode = Postcode(postcode=postcode, location=location.centroid)
+
+    if format == 'html':
+        return render(
+            request,
+            'terrafab/postcode.html',
+            _postcode_html_context(
+                request,
+                postcode,
+                [],
+                'terrafab-postcode-partial',
+            ),
+        )
+
+    return output_json(postcode.as_dict())
+
+
+@ratelimit
+def example_postcode_for_area(request, area_id, format=''):
+    if format == 'map.html':
+        format = 'html'
+    area = get_object_or_404(Area, format=format, id=area_id)
+    example_postcode = None
+    try:
+        example_postcode = Postcode.objects.filter(areas=area).order_by()[0]
+    except:
+        set_timeout(format)
+        try:
+            example_postcode = Postcode.objects.filter_by_area(area, limit=1)[0]
+        except DatabaseError as e:
+            if 'canceling statement due to statement timeout' not in e.args[0] \
+               and 'canceling statement due to user request' not in e.args[0]:
+                raise
+            raise ViewException(format, 'That query was taking too long to compute.', 500)
+        except:
+            example_postcode = None
+    postcode_display = example_postcode.get_postcode_display() if example_postcode else None
+    if format == 'html':
+        example_postcode_data = None
+        if example_postcode and example_postcode.location:
+            example_postcode_data = example_postcode.as_dict()
+        return render(request, 'terrafab/example-postcode.html', {
+            'area': area,
+            'postcode': postcode_display,
+            'example_postcode': example_postcode,
+            'example_postcode_data': example_postcode_data,
+        })
+    return output_json(postcode_display)
+
+
+@csrf_exempt
+def form_submitted(request):
+    pc = request.POST.get('pc', '')
+    pc = canonical_postcode(pc)
+    if not request.method == 'POST' or not pc:
+        return redirect('/')
+    return redirect('terrafab-postcode', postcode=pc, format='html')
+
+
+@ratelimit
+def nearest(request, srid, x, y, format=''):
+    if format == 'map.html':
+        format = 'html'
+    location = Point(float(x), float(y), srid=int(srid))
+    set_timeout(format)
+
+    try:
+        # Transform to database SRID for comparison (GeometryCentroidDistance does not yet do this)
+        location.transform(4326)
+    except:
+        raise ViewException(format, _('Point outside the area geometry'), 400)
+
+    try:
+        # Ordering will be in 'degrees', so fetch a few and sort by actual distance
+        postcodes = Postcode.objects.annotate(
+            centroid_distance=GeometryCentroidDistance('location', location)
+            ).annotate(
+                distance=Distance('location', location)
+            ).order_by('centroid_distance')[:100]
+        postcodes = sorted(postcodes, key=attrgetter('distance'))
+        postcode = postcodes[0]
+    except DatabaseError as e:
+        if 'Cannot find SRID' in e.args[0]:
+            raise ViewException(format, e.args[0], 400)
+        if 'canceling statement due to statement timeout' not in e.args[0] \
+           and 'canceling statement due to user request' not in e.args[0]:
+            raise
+        raise ViewException(format, 'That query was taking too long to compute.', 500)
+    except:
+        raise ViewException(format, 'No postcode found near %s,%s (%s)' % (x, y, srid), 404)
+
+    if format == 'html':
+        return render(
+            request,
+            'terrafab/postcode.html',
+            _postcode_html_context(
+                request,
+                postcode,
+                [],
+                'terrafab-postcode',
+            ),
+        )
+
+    pc = postcode.as_dict()
+    pc['distance'] = round(postcode.distance.m)
+    return output_json({
+        'postcode': pc,
+    })

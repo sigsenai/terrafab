@@ -1,0 +1,14 @@
+# Example Apache configuration for terrafab.
+#
+# For development ignore this, you can just run python manage.py runserver as for any
+# Django application.
+#
+# Copyright (c) 2010 UK Citizens Online Democracy. All rights reserved.
+# Email: matthew@mysociety.org; WWW: http://www.mysociety.org
+
+WSGIDaemonProcess example.terrafab.mysociety.org user=exampleuser group=examplegroup processes=5 threads=1 display-name=example.terrafab.mysociety.org python-path=/data/vhost/example.terrafab.mysociety.org/virtualenv-terrafab/lib/python/site-packages
+WSGIProcessGroup example.terrafab.mysociety.org
+
+WSGIScriptAlias / /data/vhost/example.terrafab.mysociety.org/terrafab/project/wsgi.py
+
+Alias /static /data/vhost/example.terrafab.mysociety.org/collected_static

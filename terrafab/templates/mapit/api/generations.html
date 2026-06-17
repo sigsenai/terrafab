@@ -1,0 +1,23 @@
+{% load i18n %}
+
+<section id="api-generations">
+    <h3>{% trans "Generations" %}</h3>
+    <dl>
+        <dt>URL:</dt>
+        <dd>{{ api_base_path }}/generations</dd>
+
+        <dt>{% trans "Returns" %}:</dt>
+        <dd>{% trans "A list of all generations in this installation of Terrafab." %}</dd>
+
+{% if country == 'GB' %}
+Note that only generations from 12 upwards actually exist, apart from some
+council names in generation 10 in order for
+<a href="http://www.fixmystreet.com/">FixMyStreet</a> to show expired councils
+on its All Reports page.
+{% endif %}
+
+        <dt>{% trans "Example" %}</dt>
+        <dd><a href="{{ api_base_path }}/generations.html">{% trans "List of generations" %}</a></dd>
+
+    </dl>
+</section>

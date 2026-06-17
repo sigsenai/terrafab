@@ -1,0 +1,102 @@
+{% extends "accounts/customer_base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+{% block dashboard_title %}Dashboard{% endblock %}
+{% block dashboard_lead %}
+<p class="dashboard__lead">Signed in as <strong>{{ user.email }}</strong></p>
+{% endblock %}
+
+{% block dashboard_content %}
+
+{% if pending_invitations %}
+<section class="dashboard-section">
+  <h2>Pending invitations</h2>
+  <div class="dashboard-card">
+    <ul class="dashboard-invite-list">
+      {% for invitation in pending_invitations %}
+      <li>
+        <span>
+          <strong>{{ invitation.organization.name }}</strong>
+          <span class="dashboard__lead"> — {{ invitation.get_role_display }}</span>
+        </span>
+        <a class="btn btn--primary btn--small" href="{% url 'customer_accept_invitation' invitation.token %}">
+          Review invitation
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>
+{% endif %}
+
+<section class="dashboard-section">
+  <h2>Your organizations</h2>
+  {% if organization_summaries %}
+  <ul class="dashboard-grid">
+    {% for summary in organization_summaries %}
+    <li>
+      <article class="dashboard-org-card">
+        <h3 class="dashboard-org-card__title">{{ summary.organization.name }}</h3>
+        <p class="dashboard-org-card__meta">Your role: {{ summary.membership.get_role_display }}</p>
+
+        <dl class="dashboard-org-card__stats">
+          <div class="dashboard-org-card__stat">
+            <dt>Subscription</dt>
+            <dd>
+              {% if summary.subscription %}
+                {% include "accounts/_status_badge.html" with status=summary.subscription.status label=summary.subscription.get_status_display %}
+                {% if summary.subscription.plan %}
+                  <span class="dashboard__lead"> {{ summary.subscription.plan.name }}</span>
+                {% endif %}
+              {% else %}
+                {% include "accounts/_status_badge.html" with status="none" label="No subscription" %}
+              {% endif %}
+            </dd>
+          </div>
+          <div class="dashboard-org-card__stat">
+            <dt>Active API keys</dt>
+            <dd>{{ summary.active_api_key_count }}</dd>
+          </div>
+        </dl>
+
+        <div class="dashboard-org-card__actions">
+          <a class="btn btn--primary" href="{% url 'customer_organization_api_keys' summary.organization.slug %}">
+            API keys
+          </a>
+          <a class="btn" href="{% url 'customer_organization_detail' summary.organization.slug %}">
+            Overview
+          </a>
+        </div>
+      </article>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="dashboard-empty">
+    <p>You are not a member of an organization yet. Create one below or accept a pending invitation.</p>
+  </div>
+  {% endif %}
+</section>
+
+<section class="dashboard-section">
+  <h2>Create organization</h2>
+  <div class="dashboard-card dashboard-card--muted">
+    <form class="dashboard-form" method="post">
+      {% csrf_token %}
+      <p>
+        <label for="id_name">Organization name</label>
+        <input class="form-control" id="id_name" name="name" type="text" required placeholder="Acme Ltd">
+      </p>
+      <button class="btn btn--primary" type="submit">Create organization</button>
+    </form>
+  </div>
+</section>
+
+{% if user.is_staff %}
+<section class="dashboard-section">
+  <h2>Platform</h2>
+  <p><a class="btn btn--primary" href="{% url 'staff_dashboard' %}">Open platform admin</a></p>
+</section>
+{% endif %}
+
+{% endblock %}

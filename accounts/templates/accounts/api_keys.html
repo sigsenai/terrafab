@@ -1,0 +1,224 @@
+{% extends "accounts/organization_base.html" %}
+
+{% block title %}API Keys — {{ organization.name }}{% endblock %}
+
+{% block organization_content %}
+<div class="api-keys-page">
+  <header class="api-keys-page__header">
+    <div>
+      <h2 class="api-keys-page__title">API Keys</h2>
+      <p class="dashboard__lead">
+        Create and manage keys for programmatic access to the Terrafab API.
+        Restrict keys to specific hostnames when used from browser clients.
+      </p>
+    </div>
+    {% if can_manage_api_keys %}
+    <button class="btn btn--primary" type="button" id="open-create-api-key">
+      + Create API Key
+    </button>
+    {% endif %}
+  </header>
+
+  {% if issued_api_key %}
+    {% include "accounts/_api_key_reveal.html" %}
+  {% endif %}
+
+  {% if api_keys %}
+  <div class="api-key-list">
+    <div class="api-key-list__head" aria-hidden="true">
+      <span>Name</span>
+      <span>Secret key</span>
+      <span>Created</span>
+      <span>Last used</span>
+      {% if can_manage_api_keys %}<span></span>{% endif %}
+    </div>
+    {% for api_key in api_keys %}
+    <article class="api-key-row{% if not api_key.active %} api-key-row--revoked{% endif %}">
+      <div class="api-key-row__main">
+        <div class="api-key-row__name">
+          <strong>{{ api_key.name }}</strong>
+          {% if api_key.description %}
+          <span class="dashboard__lead">{{ api_key.description }}</span>
+          {% endif %}
+        </div>
+        <div class="api-key-row__secret">
+          <code>{{ api_key.masked_key }}</code>
+          {% if api_key.active %}
+            {% include "accounts/_status_badge.html" with status="active" label="Active" %}
+          {% else %}
+            {% include "accounts/_status_badge.html" with status="revoked" label="Revoked" %}
+          {% endif %}
+        </div>
+        <div class="api-key-row__created">
+          {{ api_key.created_at|date:"M j, Y" }}
+          {% if api_key.created_by %}
+          <span class="dashboard__lead">by {{ api_key.created_by.email }}</span>
+          {% endif %}
+        </div>
+        <div class="api-key-row__used">
+          {% if api_key.last_used_at %}
+            {{ api_key.last_used_at|date:"M j, Y" }}
+          {% else %}
+            <span class="dashboard__lead">Never</span>
+          {% endif %}
+        </div>
+        {% if can_manage_api_keys %}
+        <div class="api-key-row__actions">
+          {% if api_key.active %}
+          <form method="post" action="{% url 'customer_rotate_api_key' organization.slug api_key.pk %}">
+            {% csrf_token %}
+            <button class="btn btn--small" type="submit">Rotate</button>
+          </form>
+          <form method="post" action="{% url 'customer_revoke_api_key' organization.slug api_key.pk %}">
+            {% csrf_token %}
+            <button class="btn btn--small btn--danger" type="submit" onclick="return confirm('Revoke {{ api_key.name }}? This cannot be undone.');">
+              Revoke
+            </button>
+          </form>
+          {% else %}
+          <span class="dashboard__lead">
+            Revoked{% if api_key.revoked_at %} {{ api_key.revoked_at|date:"M j, Y" }}{% endif %}
+          </span>
+          {% endif %}
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="api-key-row__hosts">
+        <div class="api-key-row__hosts-header">
+          <h3 class="api-key-row__hosts-title">Allowed hosts</h3>
+          {% if not api_key.has_host_restrictions %}
+          <span class="dashboard__lead">No restrictions — any origin is accepted.</span>
+          {% endif %}
+        </div>
+
+        {% with hosts=api_key.allowed_hosts.all %}
+        {% if hosts %}
+        <ul class="api-key-host-list">
+          {% for host in hosts %}
+          {% if host.active %}
+          <li class="api-key-host-list__item">
+            <code>{{ host.hostname }}</code>
+            {% if can_manage_api_keys and api_key.active %}
+            <form method="post" action="{% url 'customer_remove_api_key_allowed_host' organization.slug api_key.pk host.pk %}">
+              {% csrf_token %}
+              <button class="api-key-host-list__remove" type="submit" title="Remove {{ host.hostname }}" aria-label="Remove {{ host.hostname }}">
+                &times;
+              </button>
+            </form>
+            {% endif %}
+          </li>
+          {% endif %}
+          {% endfor %}
+        </ul>
+        {% endif %}
+        {% endwith %}
+
+        {% if can_manage_api_keys and api_key.active %}
+        <form class="api-key-host-form dashboard-form dashboard-form--inline" method="post" action="{% url 'customer_add_api_key_allowed_host' organization.slug api_key.pk %}">
+          {% csrf_token %}
+          <p>
+            <label for="id_host_{{ api_key.pk }}">Add hostname</label>
+            <input class="form-control" id="id_host_{{ api_key.pk }}" name="hostname" type="text" placeholder="app.example.com or *.example.com">
+          </p>
+          <button class="btn btn--small btn--primary" type="submit">Add host</button>
+        </form>
+        {% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="dashboard-empty api-keys-page__empty">
+    <p>No API keys yet.</p>
+    {% if can_manage_api_keys %}
+    <button class="btn btn--primary" type="button" id="open-create-api-key-empty">
+      Create your first API key
+    </button>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+
+{% if can_manage_api_keys %}
+<dialog class="api-key-dialog" id="create-api-key-dialog">
+  <form class="dashboard-form" method="post" action="{% url 'customer_create_api_key' organization.slug %}">
+    {% csrf_token %}
+    <h3>Create API Key</h3>
+    <p class="dashboard__lead">Give your key a name so you can identify it later.</p>
+    <p>
+      <label for="id_key_name">Name</label>
+      <input class="form-control" id="id_key_name" name="name" type="text" required placeholder="Production" autofocus>
+    </p>
+    <p>
+      <label for="id_key_description">Description <span class="dashboard__lead">(optional)</span></label>
+      <input class="form-control" id="id_key_description" name="description" type="text" placeholder="Used by the staging web app">
+    </p>
+    <p>
+      <label for="id_allowed_hosts">Allowed hosts <span class="dashboard__lead">(optional)</span></label>
+      <textarea class="form-control" id="id_allowed_hosts" name="allowed_hosts" rows="4" placeholder="app.example.com&#10;*.staging.example.com"></textarea>
+      <span class="dashboard__lead">
+        One hostname per line. Use <code>*</code> for any host, or <code>*.example.com</code> for subdomains.
+        Leave blank to allow any host.
+      </span>
+    </p>
+    <div class="dashboard-actions">
+      <button class="btn btn--primary" type="submit">Create key</button>
+      <button class="btn" type="button" id="close-create-api-key">Cancel</button>
+    </div>
+  </form>
+</dialog>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  var dialog = document.getElementById('create-api-key-dialog');
+  var openButtons = [
+    document.getElementById('open-create-api-key'),
+    document.getElementById('open-create-api-key-empty'),
+  ].filter(Boolean);
+  var closeButton = document.getElementById('close-create-api-key');
+
+  openButtons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      if (dialog && typeof dialog.showModal === 'function') {
+        dialog.showModal();
+      }
+    });
+  });
+
+  if (closeButton && dialog) {
+    closeButton.addEventListener('click', function () {
+      dialog.close();
+    });
+  }
+
+  document.querySelectorAll('[data-copy-target]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var target = document.getElementById(button.getAttribute('data-copy-target'));
+      if (!target) {
+        return;
+      }
+      navigator.clipboard.writeText(target.textContent.trim()).then(function () {
+        var original = button.textContent;
+        button.textContent = 'Copied';
+        setTimeout(function () {
+          button.textContent = original;
+        }, 1500);
+      });
+    });
+  });
+
+  document.querySelectorAll('[data-dismiss-target]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var target = document.getElementById(button.getAttribute('data-dismiss-target'));
+      if (target) {
+        target.remove();
+      }
+    });
+  });
+})();
+</script>
+{% endblock %}

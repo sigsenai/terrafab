@@ -1,0 +1,10 @@
+{% extends "terrafab/base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "400 Bad Request" %}{% endblock %}
+
+{% block content %}
+
+<p>{% trans "Sorry, you made a bad request: " %}{{ error }}</p>
+
+{% endblock %}

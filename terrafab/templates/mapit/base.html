@@ -1,0 +1,47 @@
+{% load static %}
+{% load i18n %}
+
+<!DOCTYPE HTML>
+<html lang="en-gb">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="imagetoolbar" content="false">
+    <meta name="description" content="{% block description %}{% trans "Terrafab: a web service that maps postcodes and geographical points to administrative areas." %}{% endblock %}">
+
+    <title>{% block fulltitle %}{% block title %}{% endblock %} - Terrafab{% endblock %}</title>
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    {% block main_css %}<link href="{% static "terrafab/css/terrafab.css" %}" rel="stylesheet">{% endblock %}
+    <link rel="stylesheet" href="{% static "terrafab/leaflet/leaflet.css" %}" />
+    <!--[if lte IE 8]>
+        <script src="{% static "terrafab/js/html5shiv.min.js" %}"></script>
+        <script src="{% static "terrafab/js/respond.min.js" %}"></script>
+    <![endif]-->
+    <script src="{% static "terrafab/js/reqwest.min.js" %}"></script>
+    <script src="{% static "terrafab/leaflet/leaflet.js" %}"></script>
+
+    {% block extra_css %}{% endblock %}
+
+{% if norobots %}
+    <meta name="robots" content="noindex, follow">
+{% endif %}
+
+    {% include "terrafab/analytics.html" %}
+
+</head>
+<body>
+
+    {% include "terrafab/header.html" %}
+
+    {% block content_outer %}
+        <div class="content {% block article-class %}{% endblock %}">
+            {% block content %}{% endblock %}
+        </div>
+    {% endblock %}
+
+    {% include "terrafab/footer.html" %}
+
+    {% block extra_js %}{% endblock %}
+
+</body>
+</html>

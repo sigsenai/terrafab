@@ -1,0 +1,127 @@
+{% extends "accounts/customer_base.html" %}
+
+{% block title %}External services{% endblock %}
+
+{% block dashboard_back %}
+<p><a class="dashboard__back" href="{% url 'staff_dashboard' %}">&larr; Back to platform admin</a></p>
+{% endblock %}
+
+{% block dashboard_title %}External services{% endblock %}
+{% block dashboard_lead %}
+<p class="dashboard__lead">
+  Configure how Terrafab connects to Pelias (search/geocoding) and Martin (vector tiles).
+  {% if not can_manage %}
+  You have read-only access. Contact a platform admin to make changes.
+  {% endif %}
+</p>
+{% endblock %}
+
+{% block dashboard_content %}
+{% include "accounts/_platform_admin_nav.html" with active_section='connections' %}
+
+<section class="dashboard-section">
+  <h2>Pelias server</h2>
+  <div class="dashboard-card">
+    <p class="dashboard-org-card__meta">
+      {% if pelias.enabled %}
+        {% include "accounts/_status_badge.html" with status="active" label="Enabled" %}
+      {% else %}
+        {% include "accounts/_status_badge.html" with status="none" label="Disabled" %}
+      {% endif %}
+      {% if pelias.api_key %}
+        <span class="dashboard__lead"> API key configured</span>
+      {% endif %}
+      {% if pelias.updated_at %}
+        <span class="dashboard__lead"> · Updated {{ pelias.updated_at }}</span>
+      {% endif %}
+    </p>
+
+    <form class="dashboard-form" method="post">
+      {% csrf_token %}
+      <input type="hidden" name="service" value="pelias">
+      <input type="hidden" name="action" value="save">
+
+      {% for field in pelias_form.visible_fields %}
+      <p>
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}
+        <span class="dashboard__lead">{{ field.help_text }}</span>
+        {% endif %}
+        {% for error in field.errors %}
+        <span class="dashboard__lead">{{ error }}</span>
+        {% endfor %}
+      </p>
+      {% endfor %}
+
+      <p>
+        <label for="id_pelias_api_key">API key</label>
+        {{ pelias_form.api_key }}
+        <span class="dashboard__lead">{{ pelias_form.api_key.help_text }}</span>
+      </p>
+
+      {% if can_manage %}
+      <div class="dashboard-actions">
+        <button class="btn btn--primary" type="submit">Save Pelias settings</button>
+        <button class="btn" type="submit" formaction="{% url 'platform_connections' %}" name="action" value="test">
+          Test connection
+        </button>
+      </div>
+      {% endif %}
+    </form>
+  </div>
+</section>
+
+<section class="dashboard-section">
+  <h2>Martin server</h2>
+  <div class="dashboard-card">
+    <p class="dashboard-org-card__meta">
+      {% if martin.enabled %}
+        {% include "accounts/_status_badge.html" with status="active" label="Enabled" %}
+      {% else %}
+        {% include "accounts/_status_badge.html" with status="none" label="Disabled" %}
+      {% endif %}
+      {% if martin.api_key %}
+        <span class="dashboard__lead"> API key configured</span>
+      {% endif %}
+      {% if martin.updated_at %}
+        <span class="dashboard__lead"> · Updated {{ martin.updated_at }}</span>
+      {% endif %}
+    </p>
+
+    <form class="dashboard-form" method="post">
+      {% csrf_token %}
+      <input type="hidden" name="service" value="martin">
+      <input type="hidden" name="action" value="save">
+
+      {% for field in martin_form.visible_fields %}
+      <p>
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}
+        <span class="dashboard__lead">{{ field.help_text }}</span>
+        {% endif %}
+        {% for error in field.errors %}
+        <span class="dashboard__lead">{{ error }}</span>
+        {% endfor %}
+      </p>
+      {% endfor %}
+
+      <p>
+        <label for="id_martin_api_key">API key</label>
+        {{ martin_form.api_key }}
+        <span class="dashboard__lead">{{ martin_form.api_key.help_text }}</span>
+      </p>
+
+      {% if can_manage %}
+      <div class="dashboard-actions">
+        <button class="btn btn--primary" type="submit">Save Martin settings</button>
+        <button class="btn" type="submit" formaction="{% url 'platform_connections' %}" name="action" value="test">
+          Test connection
+        </button>
+      </div>
+      {% endif %}
+    </form>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "account/signup_wizard/base.html" %}
+{% load i18n %}
+
+{% block wizard_body %}
+<h2>{% trans "Organization details" %}</h2>
+<p class="auth-card__lead">{% trans "Optional details and agreements before we verify your email." %}</p>
+
+<form class="auth-form" method="post" action="">
+  {% csrf_token %}
+  {% if form.non_field_errors %}
+  <div class="auth-form__errors">
+    {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+  </div>
+  {% endif %}
+  {% for field in form %}
+  <p class="auth-form__field{% if field.field.widget.input_type == 'checkbox' %} auth-form__field--checkbox{% endif %}">
+    {% if field.field.widget.input_type == 'checkbox' %}
+    <label for="{{ field.id_for_label }}">
+      {{ field }} {{ field.label }}
+    </label>
+    {% else %}
+    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+    {{ field }}
+    {% endif %}
+    {{ field.errors }}
+    {% if field.help_text %}<span class="auth-form__help">{{ field.help_text }}</span>{% endif %}
+    {% if field.name == 'accepts_terms' %}
+    <span class="auth-form__help">
+      {% trans "Read the" %} <a href="/licensing">{% trans "licence terms" %}</a>.
+    </span>
+    {% endif %}
+  </p>
+  {% endfor %}
+  <p class="auth-form__actions auth-form__actions--split">
+    <a class="btn" href="{% url 'signup_wizard_plan' %}">{% trans "Back" %}</a>
+    <button class="btn btn--primary" type="submit">{% trans "Sign up" %}</button>
+  </p>
+</form>
+{% endblock %}

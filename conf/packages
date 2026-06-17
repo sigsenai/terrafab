@@ -1,0 +1,5 @@
+memcached
+libapache2-mod-wsgi-py3
+python3-dev
+libgdal-dev
+libpq-dev

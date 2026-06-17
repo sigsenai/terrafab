@@ -1,0 +1,16 @@
+.git
+**/.git
+.github
+.tox
+.venv
+__pycache__
+*.pyc
+.DS_Store
+.sass-cache
+build
+dist
+django_terrafab.egg-info
+data/cache
+collected_static
+conf/general.yml
+conf/general.yml.deployed

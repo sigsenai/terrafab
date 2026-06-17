@@ -1,0 +1,16 @@
+<nav class="platform-admin-nav" aria-label="Platform admin">
+  <ul>
+    <li>
+      <a href="{% url 'staff_dashboard' %}"{% if active_section == 'overview' %} aria-current="page"{% endif %}>
+        Overview
+      </a>
+    </li>
+    {% if perms.accounts.access_platform_admin %}
+    <li>
+      <a href="{% url 'platform_connections' %}"{% if active_section == 'connections' %} aria-current="page"{% endif %}>
+        External services
+      </a>
+    </li>
+    {% endif %}
+  </ul>
+</nav>

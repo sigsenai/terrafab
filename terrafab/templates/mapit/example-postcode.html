@@ -1,0 +1,93 @@
+{% extends "terrafab/base.html" %}
+{% load i18n static %}
+
+{% block title %}{% trans "Example postcode in" %} {{ area.name }}{% endblock title %}
+
+{% block content %}
+
+<header class="area_info">
+    <h2>{% trans "Example postcode" %}: {{ area.name }}</h2>
+    <ul>
+        {% with area.id|slugify as area_id %}
+        <li>
+            {% if postcode %}
+            {% blocktrans trimmed with postcode=postcode %}
+            Example postcode: <strong>{{ postcode }}</strong>
+            {% endblocktrans %}
+            {% else %}
+            {% trans "No example postcode could be found in this area." %}
+            {% endif %}
+        </li>
+        <li>
+            <a href="{{ api_base_path }}/area/{{ area_id }}.html">{% trans "Area details" %}</a>
+        </li>
+        <li>
+            <a href="{{ api_base_path }}/area/{{ area_id }}/example_postcode">{% trans "JSON" %}</a>
+        </li>
+        {% if postcode %}
+        <li>
+            <a href="{{ api_base_path }}/postcode/{{ postcode }}.html">{% trans "Postcode lookup" %}</a>
+        </li>
+        {% endif %}
+        {% endwith %}
+    </ul>
+</header>
+
+{% if area.show_on_map or example_postcode_data %}
+{% include "terrafab/map/init.html" %}
+{% if area.polygons.count %}
+{% with area.id|slugify as area_id %}
+{% include "terrafab/map/json.html" with geojson_url="area/"|add:area_id geojson_text=area.name %}
+{% endwith %}
+{% elif area.map_point_wgs84 %}
+<script>
+    terrafab.mapPoint = new L.LatLng(
+        {{ area.map_point_wgs84.lat|floatformat:-6 }},
+        {{ area.map_point_wgs84.lon|floatformat:-6 }}
+    );
+    L.Icon.Default.prototype.options.imagePath = '{% static "terrafab/leaflet/images/" %}';
+    var areaMarker = new L.Marker(terrafab.mapPoint);
+    areaMarker.bindPopup('{{ area.name|escapejs }}');
+    terrafab.areas.addLayer(areaMarker);
+    map.setView(terrafab.mapPoint, 14);
+</script>
+{% endif %}
+{% if example_postcode_data %}
+{{ example_postcode_data|json_script:"example-postcode-data" }}
+<script>
+    (function () {
+        var postcodeData = JSON.parse(
+            document.getElementById('example-postcode-data').textContent
+        );
+        L.Icon.Default.prototype.options.imagePath = '{% static "terrafab/leaflet/images/" %}';
+        var postcodePoint = new L.LatLng(
+            postcodeData.wgs84_lat,
+            postcodeData.wgs84_lon
+        );
+        var postcodeMarker = new L.Marker(postcodePoint);
+        postcodeMarker.bindPopup(postcodeData.postcode);
+        terrafab.areas.addLayer(postcodeMarker);
+
+        terrafab.fit_example_map = function () {
+            if (terrafab.areas.getLayers().length > 0) {
+                map.fitBounds(terrafab.areas.getBounds().pad(0.1));
+            }
+        };
+        if (typeof terrafab.area_loaded === 'function') {
+            terrafab.area_loaded = (function (areaLoaded) {
+                return function (data) {
+                    areaLoaded.call(this, data);
+                    if (terrafab.fit_example_map) {
+                        terrafab.fit_example_map();
+                    }
+                };
+            })(terrafab.area_loaded);
+        } else if (terrafab.fit_example_map) {
+            terrafab.fit_example_map();
+        }
+    })();
+</script>
+{% endif %}
+{% endif %}
+
+{% endblock %}

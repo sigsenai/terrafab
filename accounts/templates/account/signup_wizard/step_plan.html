@@ -1,0 +1,40 @@
+{% extends "account/signup_wizard/base.html" %}
+{% load i18n %}
+
+{% block wizard_body %}
+<h2>{% trans "Choose your plan" %}</h2>
+<p class="auth-card__lead">{% trans "Select the plan that fits your usage." %}</p>
+
+<form class="auth-form" method="post" action="">
+  {% csrf_token %}
+  <div class="signup-plan-list">
+    {% for plan in plans %}
+    <label class="signup-plan-option{% if plan.is_popular %} signup-plan-option--popular{% endif %}">
+      <input
+        type="radio"
+        name="plan_code"
+        value="{{ plan.code }}"
+        {% if form.plan_code.value == plan.code or form.plan_code.value == plan.code|stringformat:"s" %}checked{% endif %}
+      >
+      <span class="signup-plan-option__body">
+        <span class="signup-plan-option__header">
+          <strong>{{ plan.name }}</strong>
+          <span class="signup-plan-option__price">{{ plan.display_price }}</span>
+        </span>
+        {% if plan.description %}
+        <span class="signup-plan-option__summary">{{ plan.description }}</span>
+        {% endif %}
+        {% if plan.is_popular %}
+        <span class="signup-plan-option__badge">{% trans "Popular" %}</span>
+        {% endif %}
+      </span>
+    </label>
+    {% endfor %}
+  </div>
+  {{ form.plan_code.errors }}
+  <p class="auth-form__actions auth-form__actions--split">
+    <a class="btn" href="{% url 'account_signup' %}">{% trans "Back" %}</a>
+    <button class="btn btn--primary" type="submit">{% trans "Continue" %}</button>
+  </p>
+</form>
+{% endblock %}

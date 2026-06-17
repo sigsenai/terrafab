@@ -1,0 +1,19 @@
+{% extends "terrafab/base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Sign up" %}{% endblock %}
+
+{% block article-class %}auth-page{% endblock %}
+
+{% block content %}
+<div class="auth-card auth-card--wizard">
+  {% include "account/signup_wizard/_progress.html" %}
+
+  {% block wizard_body %}{% endblock %}
+
+  <p class="auth-card__lead auth-card__lead--footer">
+    {% trans "Already have an account?" %}
+    <a href="{% url 'site_login' %}">{% trans "Sign in" %}</a>
+  </p>
+</div>
+{% endblock %}

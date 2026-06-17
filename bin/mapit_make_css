@@ -1,0 +1,37 @@
+#!/usr/bin/env python
+#
+# terrafab_make_css:
+# Generate CSS files from SCSS files.
+
+import os
+import subprocess
+
+try:
+    import terrafab
+except:
+    import sys
+    parent_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+    sys.path.insert(0, parent_dir)
+    import terrafab
+
+directory = os.path.dirname(terrafab.__file__)
+static_directory = os.path.join(directory, "static", "terrafab")
+if not os.path.isdir(static_directory):
+    static_directory = os.path.join(directory, "static", "mapit")
+
+sass_directory = os.path.join(static_directory, "sass")
+css_directory = os.path.join(static_directory, "css")
+source_file = os.path.join(sass_directory, "terrafab.scss")
+if not os.path.exists(source_file):
+    source_file = os.path.join(sass_directory, "mapit.scss")
+output_file = os.path.join(css_directory, "terrafab.css")
+
+subprocess.check_call([
+    "mkdir", "-p", css_directory
+])
+subprocess.check_call([
+    "pysassc", "--sourcemap",
+    "--style", "compressed",
+    source_file,
+    output_file
+])

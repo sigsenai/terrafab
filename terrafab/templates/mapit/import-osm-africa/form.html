@@ -1,0 +1,67 @@
+{% extends "admin/base_site.html" %}
+
+{% block title %}Import OSM Africa boundaries{% endblock %}
+
+{% block content %}
+<h1>Import OSM Africa boundaries</h1>
+<p>
+  Imports administrative boundaries from <code>staging.mapit_import_areas</code>
+  into Terrafab areas, codes, and geometries.
+</p>
+
+<h2>Staging status</h2>
+{% if staging_status.ready %}
+<p><strong>Ready.</strong> {{ staging_status.import_row_count }} row(s) in <code>staging.mapit_import_areas</code>.</p>
+{% else %}
+<p><strong>Not ready.</strong> {{ staging_setup_message }}</p>
+<ul>
+  <li>Staging schema: {% if staging_status.schema_exists %}present{% else %}missing{% endif %}</li>
+  <li><code>staging.osm_admin_boundaries_raw</code>:
+    {% if staging_status.raw_table_exists %}
+      {{ staging_status.raw_row_count }} row(s)
+    {% else %}
+      missing
+    {% endif %}
+  </li>
+  <li><code>staging.mapit_import_areas</code>:
+    {% if staging_status.import_view_exists %}
+      {{ staging_status.import_row_count }} row(s)
+    {% else %}
+      missing
+    {% endif %}
+  </li>
+</ul>
+
+<h3>Setup steps</h3>
+<ol>
+  <li>
+    Download an OSM extract, for example Kenya:
+    <code>curl -LO https://download.geofabrik.de/africa/kenya-latest.osm.pbf</code>
+    (or use <code>africa-latest.osm.pbf</code> for the whole continent).
+  </li>
+  <li>
+    Create the staging schema (required before ogr2ogr):
+    <code>python manage.py terrafab_setup_osm_staging --init-schema</code>
+  </li>
+  <li>
+    Load administrative polygons into PostgreSQL:
+    <pre>{{ ogr2ogr_command }}</pre>
+  </li>
+  <li>
+    Build the import view:
+    <code>python manage.py terrafab_setup_osm_staging</code>
+  </li>
+  <li>
+  Return here and use <strong>Validate staging only</strong> before running an import.
+  </li>
+</ol>
+{% endif %}
+
+<form method="post">
+    {% csrf_token %}
+    <table>
+    {{ form.as_table }}
+    </table>
+    <input type="submit" value="Run import">
+</form>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% load i18n %}
+<div id="map"><div id="leaflet"></div></div>
+<script>
+    var map = new L.Map("leaflet");
+    map.attributionControl.setPrefix('');
+    var osm = new L.TileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '{% spaceless %}{% include "terrafab/map/attribution.html" %}{% endspaceless %}',
+        maxZoom: 18
+    });
+    map.addLayer(osm);
+
+    var terrafab = terrafab || {};
+    terrafab.area_loaded = function(data) {
+        var area = new L.GeoJSON(data);
+        area.on('dblclick', function(e){
+            var z = map.getZoom() + (e.originalEvent.shiftKey ? -1 : 1);
+            map.setZoomAround(e.containerPoint, z);
+        });
+        area.terrafab_id = this.terrafab.id;
+        if (this.terrafab.text) {
+            area.on('mouseover', function(e) {
+                e.target.setStyle({ color: '#f00' });
+            });
+            area.on('mouseout', function(e) {
+                e.target.setStyle({ color: '#38f' });
+            });
+            area.bindPopup(this.terrafab.text);
+        }
+        terrafab.areas.addLayer(area);
+        map.fitBounds(terrafab.areas.getBounds());
+    };
+    terrafab.areas = L.featureGroup().addTo(map);
+</script>

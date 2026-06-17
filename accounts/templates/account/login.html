@@ -1,0 +1,44 @@
+{% extends "terrafab/base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Sign in" %}{% endblock %}
+
+{% block article-class %}auth-page{% endblock %}
+
+{% block content %}
+<div class="auth-card">
+  <h2>{% trans "Sign in" %}</h2>
+  <p class="auth-card__lead">
+    {% trans "Don't have an account?" %}
+    <a href="{{ signup_url }}">{% trans "Sign up" %}</a>
+  </p>
+
+  {% if form.non_field_errors %}
+  <div class="auth-form__errors">
+    {% for error in form.non_field_errors %}
+    <p>{{ error }}</p>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <form class="auth-form" method="post" action="{% url 'account_login' %}">
+    {% csrf_token %}
+    {{ redirect_field }}
+    {% for field in form.visible_fields %}
+    <p class="auth-form__field">
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field.errors }}
+      {{ field }}
+    </p>
+    {% endfor %}
+    <p class="auth-form__field auth-form__field--actions">
+      <a class="auth-form__link" href="{% url 'account_reset_password' %}">{% trans "Forgot password?" %}</a>
+    </p>
+    <p class="auth-form__actions">
+      <button class="btn btn--primary" type="submit">{% trans "Sign in" %}</button>
+    </p>
+  </form>
+
+  {% include "account/_social_providers.html" with process="login" %}
+</div>
+{% endblock %}

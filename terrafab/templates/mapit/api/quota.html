@@ -1,0 +1,20 @@
+{% load i18n %}
+
+<section id="api-quota">
+    <h3>{% trans "Quota" %}</h3>
+    <dl>
+        <dt>URL:</dt>
+        <dd>{{ api_base_path }}/quota</dd>
+
+        <dt>{% trans "Returns" %}:</dt>
+        <dd>
+            {% blocktrans trimmed %}
+            Your current quota usage and limit for boundary API requests.
+            Accessing this endpoint does not count against your limit.
+            {% endblocktrans %}
+        </dd>
+
+        <dt>{% trans "Example" %}</dt>
+        <dd><a href="{{ api_base_path }}/quota">{{ api_base_path }}/quota</a></dd>
+    </dl>
+</section>

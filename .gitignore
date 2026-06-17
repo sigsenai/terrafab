@@ -1,0 +1,25 @@
+*.pyc
+.idea
+/conf/general.yml
+/conf/general.yml.deployed
+/conf/httpd.conf
+/conf/httpd.conf.deployed
+/terrafab/static/down.html
+/data/cache
+/data/osm
+/MANIFEST
+/build
+/dist
+/django_terrafab.egg-info
+*~
+/.coverage
+/.tox
+
+.sass-cache
+/terrafab/static/terrafab/css
+
+# This is the name that the install notes suggest be used for the virtualenv
+.venv
+
+.DS_Store
+.vagrant

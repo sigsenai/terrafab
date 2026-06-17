@@ -1,0 +1,26 @@
+{% extends "accounts/customer_base.html" %}
+
+{% block title %}Accept invitation{% endblock %}
+
+{% block dashboard_back %}
+<p><a class="dashboard__back" href="{% url 'customer_dashboard' %}">&larr; Back to dashboard</a></p>
+{% endblock %}
+
+{% block dashboard_title %}Accept invitation{% endblock %}
+{% block dashboard_lead %}
+<p class="dashboard__lead">
+  You have been invited to join <strong>{{ invitation.organization.name }}</strong> as
+  <strong>{{ invitation.get_role_display }}</strong>.
+</p>
+{% endblock %}
+
+{% block dashboard_content %}
+<section class="dashboard-section">
+  <div class="dashboard-card">
+    <form class="dashboard-form" method="post">
+      {% csrf_token %}
+      <button class="btn btn--primary" type="submit">Accept invitation</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

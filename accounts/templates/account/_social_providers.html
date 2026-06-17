@@ -1,0 +1,16 @@
+{% load i18n socialaccount %}
+{% get_providers as socialaccount_providers %}
+{% if socialaccount_providers %}
+<div class="auth-social">
+  <p class="auth-social__label">{% trans "Or continue with" %}</p>
+  <ul class="auth-social__list">
+    {% for provider in socialaccount_providers %}
+    <li>
+      <a class="btn auth-social__button" href="{% provider_login_url provider process=process %}">
+        {% trans "Continue with" %} {{ provider.name }}
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}

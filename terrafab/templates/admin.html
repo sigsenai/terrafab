@@ -1,0 +1,10 @@
+{% extends "admin/index.html" %}
+
+{% block sidebar %}
+    {{block.super}}
+    <div>
+        <h1>Management Commands</h1>
+        <a href="/admin/add-areas-from-file/">Add areas from a file</a><br>
+        <a href="/admin/import-osm-africa/">Import OSM Africa boundaries</a>
+    </div>
+{% endblock %}

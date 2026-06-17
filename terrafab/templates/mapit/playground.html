@@ -1,0 +1,153 @@
+{% extends "terrafab/base.html" %}
+{% load i18n static %}
+
+{% block title %}{% trans "Playground" %}{% endblock %}
+
+{% block article-class %}content--playground{% endblock %}
+
+{% block extra_css %}
+<link href="{% static 'terrafab/css/playground.css' %}" rel="stylesheet">
+{% endblock %}
+
+{% block content %}
+<article class="playground-page">
+  <header class="playground-page__header">
+    <h2>{% trans "API Playground" %}</h2>
+    <p class="playground-page__intro">
+      {% blocktrans trimmed %}
+      Try Terrafab API calls in your browser. Search endpoints, send requests,
+      and inspect responses — including quota headers, timing, and formatted JSON.
+      {% endblocktrans %}
+    </p>
+  </header>
+
+  <div id="playground-app" class="playground" data-api-base="{{ api_base_path }}">
+    <section class="playground__config" aria-label="{% trans 'Request settings' %}">
+      <h3 class="playground__section-title">{% trans "Settings" %}</h3>
+
+      <div id="playground-quota" class="playground-quota" hidden>
+        <p class="playground-quota__label">{% trans "Quota" %}</p>
+        <p class="playground-quota__value">
+          <span id="playground-quota-current">—</span>
+          <span class="playground-quota__sep">/</span>
+          <span id="playground-quota-limit">—</span>
+        </p>
+        <button type="button" class="btn btn--small" id="playground-refresh-quota">
+          {% trans "Refresh" %}
+        </button>
+      </div>
+
+      <div class="playground__field">
+        <label for="playground-base-url">{% trans "API base URL" %}</label>
+        <input id="playground-base-url" type="text" value="{{ api_base_path }}" autocomplete="off">
+      </div>
+      <div class="playground__field">
+        <label for="playground-api-key">{% trans "API key" %}</label>
+        <div class="playground__input-group">
+          <input id="playground-api-key" type="password" placeholder="sk_live_…" autocomplete="off">
+          <button type="button" class="btn btn--small" id="playground-toggle-key" aria-label="{% trans 'Show API key' %}">
+            {% trans "Show" %}
+          </button>
+        </div>
+        <p class="playground__hint">
+          {% blocktrans trimmed %}
+          Optional for anonymous free-tier access. Sent as
+          <code>X-Api-Key</code> and <code>api_key</code> query parameter.
+          {% endblocktrans %}
+        </p>
+      </div>
+      <div class="playground__field">
+        <label for="playground-format">{% trans "Response format" %}</label>
+        <select id="playground-format">
+          <option value="json">{% trans "JSON (default)" %}</option>
+          <option value="json-suffix">{% trans "JSON (.json suffix)" %}</option>
+          <option value="html">{% trans "HTML (.html suffix)" %}</option>
+          <option value="map-html">{% trans "Map (HTML with .map.html)" %}</option>
+        </select>
+      </div>
+      <fieldset class="playground__query-params">
+        <legend>{% trans "Optional query parameters" %}</legend>
+        <div id="playground-query-fields"></div>
+      </fieldset>
+
+      <div class="playground-quick">
+        <p class="playground-quick__label">{% trans "Quick start" %}</p>
+        <div id="playground-quick-actions" class="playground-quick__actions"></div>
+      </div>
+    </section>
+
+    <section class="playground__requests" aria-label="{% trans 'API endpoints' %}">
+      <div class="playground__requests-header">
+        <h3 class="playground__section-title">{% trans "Request" %}</h3>
+      </div>
+      <div class="playground__field">
+        <label for="playground-endpoint-select">{% trans "Endpoint" %}</label>
+        <select id="playground-endpoint-select"></select>
+      </div>
+      <div class="playground__field">
+        <label for="playground-search">{% trans "Filter endpoints" %}</label>
+        <input
+          id="playground-search"
+          class="playground__search"
+          type="search"
+          placeholder="{% trans 'Search by name or path…' %}"
+          autocomplete="off"
+        >
+      </div>
+      <div id="playground-endpoint-panel"></div>
+      <p id="playground-no-results" class="playground__hint" hidden>
+        {% trans "No endpoints match your search." %}
+      </p>
+    </section>
+
+    <section class="playground__results" aria-label="{% trans 'Response' %}">
+      <div class="playground__results-header">
+        <h3 class="playground__section-title">{% trans "Response" %}</h3>
+        <div class="playground__toolbar" id="playground-toolbar" hidden>
+          <button type="button" class="btn btn--small" id="playground-copy-url">{% trans "Copy URL" %}</button>
+          <button type="button" class="btn btn--small" id="playground-copy-curl">{% trans "Copy cURL" %}</button>
+          <button type="button" class="btn btn--small" id="playground-copy-body">{% trans "Copy body" %}</button>
+          <a class="btn btn--small" id="playground-open-page" href="#" target="_blank" rel="noopener" hidden>{% trans "Open page" %}</a>
+        </div>
+      </div>
+      <p id="playground-status" class="playground__status playground__status--idle">
+        {% trans "Choose an endpoint and send a request." %}
+      </p>
+      <dl id="playground-headers" class="playground__headers" hidden></dl>
+      <div id="playground-map-panel" class="playground__map-panel" hidden>
+        <h4 class="playground__map-title">{% trans "Map" %}</h4>
+        <div id="playground-map" class="playground__map"></div>
+      </div>
+      <div class="playground__view-tabs" id="playground-view-tabs" hidden>
+        <button type="button" class="playground__view-tab playground__view-tab--active" data-view="body">
+          {% trans "Body" %}
+        </button>
+        <button type="button" class="playground__view-tab" data-view="html">
+          {% trans "HTML preview" %}
+        </button>
+      </div>
+      <pre id="playground-body" class="playground__body" hidden></pre>
+      <iframe
+        id="playground-html-preview"
+        class="playground__html-preview"
+        title="{% trans 'HTML response preview' %}"
+        hidden
+        sandbox="allow-same-origin allow-scripts allow-forms allow-popups"
+      ></iframe>
+
+      <details class="playground-history" id="playground-history">
+        <summary>{% trans "Request history" %}</summary>
+        <ol id="playground-history-list" class="playground-history__list"></ol>
+      </details>
+    </section>
+  </div>
+  {{ endpoint_groups|json_script:"playground-endpoint-data" }}
+  {{ query_params|json_script:"playground-query-params" }}
+  {{ samples|json_script:"playground-samples" }}
+  {{ generations|json_script:"playground-generations" }}
+</article>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'terrafab/js/playground.js' %}"></script>
+{% endblock %}

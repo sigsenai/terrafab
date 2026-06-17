@@ -1,0 +1,79 @@
+{% load i18n %}
+        <section id="api-by_area_id">
+            <h3>{% blocktrans trimmed %}
+        <em>lookup by</em> area
+        {% endblocktrans %}</h3>
+            <dl>
+                <dt>{% trans "URL" %}:</dt>
+                <dd><ul>
+                    {% if country == 'GB' %}
+                    <li>{{ api_base_path }}/area/<i>[{% trans "area ID or ONS code" %}]</i>
+                    {% else %}
+                    <li>{{ api_base_path }}/area/<i>[{% trans "area ID" %}]</i>
+                    {% endif %}
+                    {% if country == 'Global' %}
+                    <li>{{ api_base_path }}/code/osm_rel/<i>[{% trans "OSM relation ID" %}]</i>
+                    <li>{{ api_base_path }}/code/osm_way/<i>[{% trans "OSM way ID" %}]</i>
+                    {% elif postcodes_available %}
+                    <li>{{ api_base_path }}/area/<i>[{% trans "area ID" %}]</i>/example_postcode
+                    {% endif %}
+                    <li>{{ api_base_path }}/area/<i>[{% trans "area ID" %}]</i>/geometry
+                    <li>{{ api_base_path }}/area/<i>[{% trans "area ID" %}]</i>.<i>[{% trans "kml or geojson or wkt" %}]</i>
+                    <li>{{ api_base_path }}/area/<i>[{% trans "SRID" %}]</i>/<i>[{% trans "area ID" %}]</i>.<i>[{% trans "kml or json or wkt" %}]</i>
+                </ul></dd>
+                <dt>{% trans "Optional query parameters" %}:</dt>
+                <dd><i>simplify_tolerance</i>, {% trans "a floating point parameter to simplify the polygons returned" %}.</dd>
+                <dt>{% trans "Returns" %}:</dt>
+                <dd>
+                    {% blocktrans trimmed %}
+                Information on a particular area, including name, type, parent, and any associated codes
+                (see <a href="#general">below for details</a>). The code lookups redirect to the area URI.
+                {% endblocktrans %}
+                {% if postcodes_available %}
+                {% trans "example_postcode returns a random postcode within the area specified." %}
+                {% endif %}
+                {% blocktrans trimmed %}
+                geometry returns centroid, extent and area of the area.
+                {% endblocktrans %}
+                </dd>
+                {% include "terrafab/api/area-example.html" %}
+            </dl>
+
+        </section>
+        <section id="api-related_areas">
+
+            <h3>{% blocktrans trimmed %}<em>lookup</em> related areas {% endblocktrans %}</h3>
+            <dl>
+                <dt>URL:</dt>
+                <dd><ul>
+                    <li>{{ api_base_path }}/area/<i>[{% trans "area ID" %}]</i>/children
+                    <li>{{ api_base_path }}/area/<i>[{% trans "area ID" %}]</i>/touches
+{% if country != 'NO' %}
+                    <li>{{ api_base_path }}/area/<i>[{% trans "area ID" %}]</i>/overlaps
+                    <li>{{ api_base_path }}/area/<i>[{% trans "area ID" %}]</i>/covers
+                    <li>{{ api_base_path }}/area/<i>[{% trans "area ID" %}]</i>/covered
+                    <li>{{ api_base_path }}/area/<i>[{% trans "area ID" %}]</i>/coverlaps
+                    <li>{{ api_base_path }}/area/<i>[{% trans "area ID" %}]</i>/intersects
+{% endif %}
+                </ul></dd>
+                <dt>{% trans "Optional query parameters" %}:</dt>
+                <dd><ul>
+                    {% blocktrans trimmed %}
+                        <li><i>type</i>, to restrict results to a particular type or types.</li>
+                    {% endblocktrans %}
+                    {% blocktrans trimmed %}
+                        <li><i>generation</i>, to return results from a previous generation (children only).</li>
+                    {% endblocktrans %}
+                    {% blocktrans trimmed %}
+                        <li><i>min_generation</i>, to return areas since that generation (children only).</li>
+                    {% endblocktrans %}
+                    {% blocktrans trimmed %}
+                        <li><i>max_generation</i>, to return results up to that generation, not active after (children only).</li>
+                    {% endblocktrans %}
+                </ul></dd>
+                <dt>{% trans "Returns" %}:</dt>
+                <dd>{% trans "A hash of areas that match the requested lookup." %}
+                {% include "terrafab/api/area-example-related.html" %}
+            </dl>
+        </section>
+

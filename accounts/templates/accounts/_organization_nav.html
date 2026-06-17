@@ -1,0 +1,20 @@
+<nav class="dashboard-org-sidebar" aria-label="{{ organization.name }}">
+  <p class="dashboard-org-sidebar__title">{{ organization.name }}</p>
+  <ul>
+    <li>
+      <a href="{% url 'customer_organization_detail' organization.slug %}"{% if active_section == 'overview' %} aria-current="page"{% endif %}>
+        Overview
+      </a>
+    </li>
+    <li>
+      <a href="{% url 'customer_organization_api_keys' organization.slug %}"{% if active_section == 'api_keys' %} aria-current="page"{% endif %}>
+        API Keys
+      </a>
+    </li>
+    <li>
+      <a href="{% url 'customer_organization_detail' organization.slug %}#team"{% if active_section == 'team' %} aria-current="page"{% endif %}>
+        Team
+      </a>
+    </li>
+  </ul>
+</nav>

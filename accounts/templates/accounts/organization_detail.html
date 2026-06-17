@@ -1,0 +1,350 @@
+{% extends "accounts/organization_base.html" %}
+
+{% block title %}{{ organization.name }}{% endblock %}
+
+{% block organization_content %}
+<div class="dashboard-layout">
+<section class="dashboard-section dashboard-section--full">
+  <h2>Subscription &amp; billing</h2>
+  {% if subscription %}
+  <div class="dashboard-table-wrap">
+    <table class="dashboard-table dashboard-table--meta">
+      <tbody>
+        <tr>
+          <th>Plan</th>
+          <td>{{ plan.name }} <span class="dashboard__lead">({{ plan.code }})</span></td>
+        </tr>
+        <tr>
+          <th>Status</th>
+          <td>{% include "accounts/_status_badge.html" with status=subscription.status label=subscription.get_status_display %}</td>
+        </tr>
+        {% if subscription.current_period_end %}
+        <tr>
+          <th>Current period ends</th>
+          <td>{{ subscription.current_period_end }}</td>
+        </tr>
+        {% endif %}
+        {% if subscription.cancel_at_period_end %}
+        <tr>
+          <th>Cancellation</th>
+          <td>Cancels at period end</td>
+        </tr>
+        {% endif %}
+        {% if billing_account and billing_account.billing_email %}
+        <tr>
+          <th>Billing email</th>
+          <td>{{ billing_account.billing_email }}</td>
+        </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="dashboard-empty">
+    <p>No active subscription.</p>
+  </div>
+  {% endif %}
+
+  {% if can_manage_billing %}
+  <div class="dashboard-actions">
+    {% if billing_enabled %}
+      {% if billing_account and billing_account.stripe_customer_id %}
+      <form method="post" action="{% url 'customer_billing_portal' organization.slug %}">
+        {% csrf_token %}
+        <button class="btn btn--primary" type="submit">Manage billing in Stripe</button>
+      </form>
+      {% endif %}
+    {% else %}
+    <p class="dashboard__lead">Online billing is not configured. Contact support to manage your subscription.</p>
+    {% endif %}
+  </div>
+
+  {% if available_plans %}
+  <h3>Available plans</h3>
+  <div class="dashboard-table-wrap">
+    <table class="dashboard-table">
+      <thead>
+        <tr>
+          <th>Plan</th>
+          <th>Price</th>
+          <th>Code</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for available_plan in available_plans %}
+        <tr{% if available_plan.is_popular %} class="dashboard-table__row--popular"{% endif %}>
+          <td>
+            {{ available_plan.name }}
+            {% if available_plan.is_popular %}
+            {% include "accounts/_status_badge.html" with status="popular" label="Popular" %}
+            {% endif %}
+            {% if available_plan.description %}
+            <p class="dashboard__lead">{{ available_plan.description }}</p>
+            {% endif %}
+          </td>
+          <td>{{ available_plan.display_price }}</td>
+          <td><code>{{ available_plan.code }}</code></td>
+          <td>
+            {% if available_plan.stripe_price_id or available_plan.is_free %}
+            <form method="post" action="{% url 'customer_billing_checkout' organization.slug %}">
+              {% csrf_token %}
+              <input type="hidden" name="plan" value="{{ available_plan.code }}">
+              <button class="btn btn--small{% if not subscription or subscription.plan_id != available_plan.pk %} btn--primary{% endif %}" type="submit">
+                {% if subscription and subscription.plan_id == available_plan.pk %}
+                  Current plan
+                {% elif available_plan.is_free %}
+                  Select free plan
+                {% else %}
+                  Subscribe
+                {% endif %}
+              </button>
+            </form>
+            {% else %}
+            <span class="dashboard__lead">Contact sales</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+  {% endif %}
+</section>
+
+{% if plan %}
+<section class="dashboard-section">
+  <h2>Plan entitlements</h2>
+  {% if plan_features %}
+  <h3>Included products</h3>
+  <ul class="dashboard-pill-list">
+    {% for feature in plan_features %}
+    <li{% if not feature.enabled %} class="is-disabled"{% endif %}>
+      {{ feature.product.name }}{% if not feature.enabled %} (disabled){% endif %}
+      {% if feature.description_lines %}
+      <ul class="dashboard-pill-list__details">
+        {% for line in feature.description_lines %}
+        <li><span class="dashboard__lead">{{ line }}</span></li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+
+  {% if plan_limits %}
+  <h3>Rate limits</h3>
+  <div class="dashboard-table-wrap">
+    <table class="dashboard-table">
+      <thead>
+        <tr>
+          <th>Metric</th>
+          <th>Per window</th>
+          <th>Per minute</th>
+          <th>Per day</th>
+          <th>Per month</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for limit in plan_limits %}
+        <tr>
+          <td>{{ limit.get_metric_display }}</td>
+          <td>
+            {% if limit.limit_per_window and limit.window_seconds %}
+              {{ limit.limit_per_window }} / {{ limit.window_seconds }}s
+            {% else %}
+              —
+            {% endif %}
+          </td>
+          <td>{{ limit.limit_per_minute|default:"—" }}</td>
+          <td>{{ limit.limit_per_day|default:"—" }}</td>
+          <td>{{ limit.limit_per_month|default:"—" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</section>
+{% endif %}
+
+<section class="dashboard-section dashboard-section--full">
+  <h2>Quick links</h2>
+  <div class="dashboard-actions">
+    <a class="btn btn--primary" href="{% url 'customer_organization_api_keys' organization.slug %}">Manage API keys</a>
+  </div>
+</section>
+
+<section class="dashboard-section dashboard-section--full">
+  <h2>Recent API usage</h2>
+  {% if recent_usage %}
+  <div class="dashboard-table-wrap">
+    <table class="dashboard-table">
+      <thead>
+        <tr>
+          <th>When</th>
+          <th>Metric</th>
+          <th>Request</th>
+          <th>Status</th>
+          <th>Key</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for event in recent_usage %}
+        <tr>
+          <td>{{ event.occurred_at }}</td>
+          <td>{{ event.get_metric_display }}</td>
+          <td><code>{{ event.method }} {{ event.path }}</code></td>
+          <td>{{ event.status_code|default:"—" }}</td>
+          <td>{% if event.api_key %}<code>{{ event.api_key.masked_key }}</code>{% else %}—{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="dashboard-empty">
+    <p>No API usage recorded yet.</p>
+  </div>
+  {% endif %}
+</section>
+
+<section class="dashboard-section dashboard-section--full" id="team">
+  <h2>Team members</h2>
+  <div class="dashboard-table-wrap">
+    <table class="dashboard-table">
+      <thead>
+        <tr>
+          <th>Email</th>
+          <th>Role</th>
+          <th>Active</th>
+          {% if can_manage %}<th>Actions</th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for member in memberships %}
+        <tr>
+          <td>{{ member.user.email }}</td>
+          <td>
+            {% if can_manage and member.role != 'owner' %}
+            <select class="form-control" name="role" form="member-form-{{ member.pk }}">
+              {% for value, label in role_choices %}
+              <option value="{{ value }}"{% if member.role == value %} selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+            {% else %}
+            {{ member.get_role_display }}
+            {% endif %}
+          </td>
+          <td>
+            {% if can_manage and member.role != 'owner' %}
+            <label>
+              <input type="checkbox" name="active" form="member-form-{{ member.pk }}"{% if member.active %} checked{% endif %}>
+              Active
+            </label>
+            {% else %}
+            {% if member.active %}
+              {% include "accounts/_status_badge.html" with status="active" label="Active" %}
+            {% else %}
+              {% include "accounts/_status_badge.html" with status="none" label="Inactive" %}
+            {% endif %}
+            {% endif %}
+          </td>
+          {% if can_manage %}
+          <td>
+            {% if member.role != 'owner' %}
+            <div class="dashboard-actions">
+              <form id="member-form-{{ member.pk }}" method="post" action="{% url 'customer_update_member' organization.slug member.pk %}">
+                {% csrf_token %}
+                <button class="btn btn--small btn--primary" type="submit" name="action" value="update">Save</button>
+                <button class="btn btn--small btn--danger" type="submit" name="action" value="remove">Remove</button>
+              </form>
+            </div>
+            {% else %}
+            <span class="dashboard__lead">Owner</span>
+            {% endif %}
+          </td>
+          {% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{% if can_manage %}
+<section class="dashboard-section">
+  <h2>Invite member</h2>
+  <div class="dashboard-card dashboard-card--muted">
+    <form class="dashboard-form dashboard-form--inline" method="post" action="{% url 'customer_invite_member' organization.slug %}">
+      {% csrf_token %}
+      <p>
+        <label for="id_email">Email</label>
+        <input class="form-control" id="id_email" name="email" type="email" required placeholder="colleague@example.com">
+      </p>
+      <p>
+        <label for="id_role">Role</label>
+        <select class="form-control" id="id_role" name="role">
+          {% for value, label in role_choices %}
+          <option value="{{ value }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </p>
+      <button class="btn btn--primary" type="submit">Send invitation</button>
+    </form>
+  </div>
+</section>
+{% endif %}
+
+{% if pending_invitations %}
+<section class="dashboard-section">
+  <h2>Pending invitations</h2>
+  <div class="dashboard-table-wrap">
+    <table class="dashboard-table">
+      <thead>
+        <tr>
+          <th>Email</th>
+          <th>Role</th>
+          <th>Expires</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for invitation in pending_invitations %}
+        <tr>
+          <td>{{ invitation.email }}</td>
+          <td>{{ invitation.get_role_display }}</td>
+          <td>{{ invitation.expires_at }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+{% if can_transfer_owner %}
+<section class="dashboard-section">
+  <h2>Transfer ownership</h2>
+  <div class="dashboard-card">
+    <form class="dashboard-form" method="post" action="{% url 'customer_transfer_owner' organization.slug %}">
+      {% csrf_token %}
+      <p>
+        <label for="id_membership">New owner</label>
+        <select class="form-control" id="id_membership" name="membership" required>
+          {% for member in memberships %}
+          {% if member.active and member.user != request.user %}
+          <option value="{{ member.pk }}">{{ member.user.email }} ({{ member.get_role_display }})</option>
+          {% endif %}
+          {% endfor %}
+        </select>
+      </p>
+      <button class="btn btn--danger" type="submit">Transfer ownership</button>
+    </form>
+  </div>
+</section>
+{% endif %}
+
+</div>
+{% endblock %}
